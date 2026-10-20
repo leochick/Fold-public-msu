@@ -38,7 +38,6 @@ const navItems: NavItem[] = [
       { href: "/attendance-trends", label: "Year Over Year" },
       { href: "/regulars", label: "Regulars (Current Semester)" },
       { href: "/decisions", label: "Decisions" },
-      { href: "/student-dashboard", label: "Student Dashboard" },
     ],
   },
   { href: "/staff-allocation", label: "Staff Allocation" },
