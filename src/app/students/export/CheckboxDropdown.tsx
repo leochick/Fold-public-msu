@@ -6,10 +6,12 @@ export default function CheckboxDropdown({
   label,
   summary,
   children,
+  className,
 }: {
   label: string;
   summary: string;
   children: ReactNode;
+  className?: string;
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -32,7 +34,7 @@ export default function CheckboxDropdown({
   }, [open]);
 
   return (
-    <div ref={rootRef} className="relative min-w-[12rem]">
+    <div ref={rootRef} className={`relative min-w-[12rem] ${className ?? ""}`}>
       <button
         type="button"
         className="input w-full text-left flex items-center justify-between gap-2"

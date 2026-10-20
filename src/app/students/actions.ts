@@ -28,6 +28,26 @@ export async function updateStudentAction(id: number, formData: FormData) {
   revalidatePath("/students");
 }
 
+export async function updateStudentEmailAction(id: number, email: string) {
+  const user = await requireUser();
+  if (!Number.isFinite(id)) throw new Error("Invalid student");
+
+  const [existing] = await db.select().from(students).where(eq(students.id, id)).limit(1);
+  if (!existing) throw new Error("Student not found");
+
+  const next = email.trim() || null;
+  if ((existing.email ?? null) === next) return;
+
+  const before = pickStudentFields(existing as Record<string, unknown>);
+  await db
+    .update(students)
+    .set({ email: next, updatedAt: new Date() })
+    .where(eq(students.id, id));
+  await logStudentUpdated(user.id, id, before, { ...before, email: next });
+  revalidatePath("/students");
+  revalidatePath(`/students/${id}`);
+}
+
 export async function deleteStudentAction(formData: FormData) {
   const user = await requireUser();
   const id = Number(formData.get("id"));
