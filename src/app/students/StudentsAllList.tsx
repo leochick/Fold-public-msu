@@ -20,7 +20,7 @@ import {
   type StudentListRow,
 } from "@/lib/student-list";
 import RowActions from "../RowActions";
-import CheckboxDropdown from "./export/CheckboxDropdown";
+import CheckboxDropdown from "./CheckboxDropdown";
 import QuickAddStudents from "./QuickAddStudents";
 import StudentEmailCell from "./StudentEmailCell";
 import { deleteStudentAction } from "./actions";
