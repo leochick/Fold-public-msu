@@ -20,6 +20,12 @@ export const DEFAULT_STUDENT_LIST_COLUMNS: StudentListColumnId[] = [
   "email",
 ];
 
+export type StudentListAttendance = {
+  eventType: string | null;
+  /** Event start date, YYYY-MM-DD. */
+  eventDate: string;
+};
+
 export type StudentListRow = {
   id: number;
   firstName: string;
@@ -33,7 +39,63 @@ export type StudentListRow = {
   phone: string | null;
   /** Calendar date the student was added, YYYY-MM-DD. */
   createdOn: string;
+  attendances: StudentListAttendance[];
 };
+
+export function calendarToday(now = new Date()): string {
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function shiftCalendarDate(iso: string, days: number): string {
+  const match = ISO_DATE.exec(iso);
+  if (!match) return iso;
+  const shifted = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+  shifted.setUTCDate(shifted.getUTCDate() + days);
+  return shifted.toISOString().slice(0, 10);
+}
+
+/** Current semester through today. The end date stops at today when the semester is still open. */
+export function defaultStudentListDateRange(
+  semester: { from: string; to: string } | null,
+  today = calendarToday()
+): { from: string; to: string } {
+  if (
+    !semester ||
+    !ISO_DATE.test(semester.from) ||
+    !ISO_DATE.test(semester.to) ||
+    semester.from > semester.to
+  ) {
+    return { from: shiftCalendarDate(today, -30), to: today };
+  }
+
+  const end = semester.to < today ? semester.to : today;
+  if (semester.from > end) return { from: end, to: end };
+  return { from: semester.from, to: end };
+}
+
+export function studentListEventTypeOptions(types: Array<string | null | undefined>): string[] {
+  const unique = new Set<string>();
+  for (const type of types) {
+    const trimmed = type?.trim();
+    if (trimmed) unique.add(trimmed);
+  }
+  return [...unique].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+}
+
+export function studentListEventTypeSummary(selected: readonly string[]): string {
+  if (selected.length === 0) return "All";
+  if (selected.length <= 2) return selected.join(", ");
+  return `${selected.length} selected`;
+}
+
+export function toggleStudentListEventType(selected: readonly string[], type: string): string[] {
+  return selected.includes(type)
+    ? selected.filter((value) => value !== type)
+    : [...selected, type];
+}
 
 const YEAR_LABELS: Record<string, string> = {
   freshman: "Freshman",
@@ -145,9 +207,25 @@ function studentMatchesQuery(student: StudentListRow, query: string): boolean {
   return haystack.includes(query);
 }
 
+function attendedSelectedEventType(
+  student: StudentListRow,
+  opts: { from: string; to: string; eventTypes: readonly string[] }
+): boolean {
+  if (opts.eventTypes.length === 0) return true;
+  const selected = new Set(opts.eventTypes);
+  return student.attendances.some((attendance) => {
+    const type = attendance.eventType?.trim();
+    if (!type || !selected.has(type)) return false;
+    if (!ISO_DATE.test(attendance.eventDate)) return false;
+    if (opts.from && attendance.eventDate < opts.from) return false;
+    if (opts.to && attendance.eventDate > opts.to) return false;
+    return true;
+  });
+}
+
 export function filterStudentListRows(
   students: StudentListRow[],
-  opts: { query: string; from: string; to: string }
+  opts: { query: string; from: string; to: string; eventTypes: readonly string[] }
 ): StudentListRow[] {
   if (studentListDateRangeError(opts.from, opts.to)) return [];
   const query = opts.query.trim().toLowerCase();
@@ -158,6 +236,7 @@ export function filterStudentListRows(
     if (opts.to && (!ISO_DATE.test(student.createdOn) || student.createdOn > opts.to)) {
       return false;
     }
+    if (!attendedSelectedEventType(student, opts)) return false;
     if (query && !studentMatchesQuery(student, query)) return false;
     return true;
   });

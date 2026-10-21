@@ -1,8 +1,13 @@
 import { db } from "@/lib/db";
 import { attendances, events, students } from "../../../drizzle/schema";
-import { and, eq, gte, lte, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { primaryEngagementLabel } from "@/lib/dashboard-engagement";
 import { formatDashboardDate, resolveDashboardDateRange } from "@/lib/dashboard-date-range";
+import {
+  defaultStudentListDateRange,
+  studentListEventTypeOptions,
+  type StudentListAttendance,
+} from "@/lib/student-list";
 import { getActiveDashboardView } from "@/server/dashboard-views";
 import StudentsAllList from "./StudentsAllList";
 
@@ -13,35 +18,40 @@ export default async function StudentsPage() {
   const { from, to } = resolveDashboardDateRange(
     activeView ? { from: activeView.from, to: activeView.to } : {}
   );
-  const eventDateRange = and(gte(events.startDate, from), lte(events.startDate, to));
+  const initialRange = defaultStudentListDateRange(
+    activeView ? { from: activeView.from, to: activeView.to } : null
+  );
 
-  const [allRows, countRows, typeRows] = await Promise.all([
+  const [allRows, attendanceRows, eventTypeRows] = await Promise.all([
     db.select().from(students).orderBy(students.firstName),
     db
       .select({
         studentId: attendances.studentId,
-        count: sql<number>`count(*)`.as("c"),
-      })
-      .from(attendances)
-      .innerJoin(events, eq(attendances.eventId, events.id))
-      .where(eventDateRange)
-      .groupBy(attendances.studentId),
-    db
-      .select({
-        studentId: attendances.studentId,
         eventType: events.type,
+        startDate: events.startDate,
       })
       .from(attendances)
-      .innerJoin(events, eq(attendances.eventId, events.id))
-      .where(eventDateRange),
+      .innerJoin(events, eq(attendances.eventId, events.id)),
+    db.select({ type: events.type }).from(events).groupBy(events.type),
   ]);
 
-  const countByStudent = new Map(countRows.map((row) => [row.studentId, Number(row.count)]));
+  const attendancesByStudent = new Map<number, StudentListAttendance[]>();
+  const countByStudent = new Map<number, number>();
   const typesByStudent = new Map<number, string[]>();
-  for (const row of typeRows) {
-    const list = typesByStudent.get(row.studentId) ?? [];
-    if (row.eventType) list.push(row.eventType);
-    typesByStudent.set(row.studentId, list);
+  for (const row of attendanceRows) {
+    const eventDate = formatDashboardDate(row.startDate);
+    const attended = attendancesByStudent.get(row.studentId) ?? [];
+    attended.push({ eventType: row.eventType, eventDate });
+    attendancesByStudent.set(row.studentId, attended);
+
+    const startMs = row.startDate.getTime();
+    if (startMs < from.getTime() || startMs > to.getTime()) continue;
+    countByStudent.set(row.studentId, (countByStudent.get(row.studentId) ?? 0) + 1);
+    if (row.eventType) {
+      const types = typesByStudent.get(row.studentId) ?? [];
+      types.push(row.eventType);
+      typesByStudent.set(row.studentId, types);
+    }
   }
 
   const listRows = allRows.map((s) => ({
@@ -61,6 +71,7 @@ export default async function StudentsPage() {
     email: s.email,
     phone: s.phone,
     createdOn: formatDashboardDate(s.createdAt),
+    attendances: attendancesByStudent.get(s.id) ?? [],
   }));
 
   const engagementColumnLabel = activeView
@@ -69,7 +80,13 @@ export default async function StudentsPage() {
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8">
-      <StudentsAllList students={listRows} engagementColumnLabel={engagementColumnLabel} />
+      <StudentsAllList
+        students={listRows}
+        engagementColumnLabel={engagementColumnLabel}
+        initialFrom={initialRange.from}
+        initialTo={initialRange.to}
+        eventTypeOptions={studentListEventTypeOptions(eventTypeRows.map((row) => row.type))}
+      />
     </div>
   );
 }

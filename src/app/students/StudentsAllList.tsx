@@ -12,8 +12,10 @@ import {
   studentListColumnHeader,
   studentListColumnSummary,
   studentListDateRangeError,
+  studentListEventTypeSummary,
   studentListName,
   toggleStudentListColumn,
+  toggleStudentListEventType,
   type StudentListColumnId,
   type StudentListRow,
 } from "@/lib/student-list";
@@ -32,13 +34,20 @@ function EmptyValue() {
 export default function StudentsAllList({
   students,
   engagementColumnLabel = "Engagement",
+  initialFrom,
+  initialTo,
+  eventTypeOptions,
 }: {
   students: StudentListRow[];
   engagementColumnLabel?: string;
+  initialFrom: string;
+  initialTo: string;
+  eventTypeOptions: string[];
 }) {
   const [query, setQuery] = useState("");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
+  const [from, setFrom] = useState(initialFrom);
+  const [to, setTo] = useState(initialTo);
+  const [eventTypes, setEventTypes] = useState<string[]>([]);
   const [columnIds, setColumnIds] = useState<StudentListColumnId[]>(DEFAULT_STUDENT_LIST_COLUMNS);
   const [emailDrafts, setEmailDrafts] = useState<Record<number, string>>({});
   const [isExporting, setIsExporting] = useState(false);
@@ -56,8 +65,8 @@ export default function StudentsAllList({
   );
 
   const filtered = useMemo(
-    () => filterStudentListRows(roster, { query, from, to }),
-    [roster, query, from, to]
+    () => filterStudentListRows(roster, { query, from, to, eventTypes }),
+    [roster, query, from, to, eventTypes]
   );
 
   const countLabel =
@@ -122,7 +131,7 @@ export default function StudentsAllList({
           )}
         </div>
 
-        <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,12rem)_minmax(0,12rem)_minmax(16rem,1fr)]">
+        <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,11rem)_minmax(0,11rem)_minmax(12rem,1fr)_minmax(14rem,1.2fr)]">
           <div>
             <label htmlFor="students-from" className="label mb-1 block">
               Start date
@@ -147,6 +156,32 @@ export default function StudentsAllList({
               onChange={(event) => setTo(event.target.value)}
             />
           </div>
+          <CheckboxDropdown
+            label="Event type"
+            summary={studentListEventTypeSummary(eventTypes)}
+            className="w-full"
+          >
+            {eventTypeOptions.length === 0 ? (
+              <p className="px-1 py-2 text-xs text-black/50 dark:text-white/50">No event types yet.</p>
+            ) : (
+              eventTypeOptions.map((type) => (
+                <label
+                  key={type}
+                  className="flex cursor-pointer items-center gap-2 rounded px-1 py-1.5 text-sm hover:bg-black/5 dark:hover:bg-white/5"
+                >
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 rounded accent-accent"
+                    checked={eventTypes.includes(type)}
+                    onChange={() =>
+                      setEventTypes((current) => toggleStudentListEventType(current, type))
+                    }
+                  />
+                  <span className="truncate">{type}</span>
+                </label>
+              ))
+            )}
+          </CheckboxDropdown>
           <CheckboxDropdown
             label="Columns"
             summary={studentListColumnSummary(columns)}
@@ -183,8 +218,9 @@ export default function StudentsAllList({
           <p className="text-xs text-red-600 dark:text-red-400">{rangeError}</p>
         ) : (
           <p className="text-xs text-black/50 dark:text-white/50">
-            Leave the dates blank to show every student. A range limits the list to students added
-            on those dates.
+            Dates start as the current semester through today and limit the list to students added
+            then. Clear a date to widen it. Event types limit the list to students who attended
+            that type of event in the same dates.
           </p>
         )}
       </div>

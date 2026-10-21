@@ -5,8 +5,10 @@ import {
 } from "@/lib/student-list-export";
 import {
   DEFAULT_STUDENT_LIST_COLUMNS,
+  defaultStudentListDateRange,
   filterStudentListRows,
   studentListCellValue,
+  studentListEventTypeOptions,
   toggleStudentListColumn,
   type StudentListRow,
 } from "@/lib/student-list";
@@ -24,6 +26,7 @@ const students: StudentListRow[] = [
     email: "jayden@example.com",
     phone: "517-555-0101",
     createdOn: "2025-09-02",
+    attendances: [{ eventType: "Weekly", eventDate: "2025-09-10" }],
   },
   {
     id: 2,
@@ -37,6 +40,7 @@ const students: StudentListRow[] = [
     email: "regina@example.com",
     phone: null,
     createdOn: "2025-10-20",
+    attendances: [{ eventType: "Social", eventDate: "2025-10-20" }],
   },
   {
     id: 3,
@@ -50,6 +54,7 @@ const students: StudentListRow[] = [
     email: null,
     phone: "517-555-0144",
     createdOn: "2026-01-15",
+    attendances: [{ eventType: "Weekly", eventDate: "2026-01-20" }],
   },
 ];
 
@@ -69,7 +74,12 @@ describe("student list columns", () => {
 
 describe("filterStudentListRows", () => {
   it("keeps the full roster when the dates are blank", () => {
-    const matches = filterStudentListRows(students, { query: "", from: "", to: "" });
+    const matches = filterStudentListRows(students, {
+      query: "",
+      from: "",
+      to: "",
+      eventTypes: [],
+    });
     expect(matches.map((student) => student.id)).toEqual([1, 2, 3]);
   });
 
@@ -78,6 +88,7 @@ describe("filterStudentListRows", () => {
       query: "",
       from: "2025-09-01",
       to: "2025-10-31",
+      eventTypes: [],
     });
     expect(matches.map((student) => student.id)).toEqual([1, 2]);
   });
@@ -87,8 +98,19 @@ describe("filterStudentListRows", () => {
       query: "regina",
       from: "2025-09-01",
       to: "2026-12-31",
+      eventTypes: [],
     });
     expect(matches.map((student) => student.id)).toEqual([2]);
+  });
+
+  it("limits the roster to selected event types attended in the date range", () => {
+    const matches = filterStudentListRows(students, {
+      query: "",
+      from: "2025-09-01",
+      to: "2025-10-31",
+      eventTypes: ["Weekly"],
+    });
+    expect(matches.map((student) => student.id)).toEqual([1]);
   });
 
   it("returns nothing when the start date is after the end date", () => {
@@ -96,8 +118,36 @@ describe("filterStudentListRows", () => {
       query: "",
       from: "2026-02-01",
       to: "2025-09-01",
+      eventTypes: [],
     });
     expect(matches).toEqual([]);
+  });
+});
+
+describe("defaultStudentListDateRange", () => {
+  it("uses the semester start and stops at today while the semester is open", () => {
+    expect(
+      defaultStudentListDateRange(
+        { from: "2025-08-20", to: "2025-12-15" },
+        "2025-10-20"
+      )
+    ).toEqual({ from: "2025-08-20", to: "2025-10-20" });
+  });
+
+  it("keeps the semester end when that day is already past", () => {
+    expect(
+      defaultStudentListDateRange(
+        { from: "2025-08-20", to: "2025-09-01" },
+        "2025-10-20"
+      )
+    ).toEqual({ from: "2025-08-20", to: "2025-09-01" });
+  });
+
+  it("lists distinct event types in alphabetical order", () => {
+    expect(studentListEventTypeOptions(["Social", " Weekly ", null, "Social", ""])).toEqual([
+      "Social",
+      "Weekly",
+    ]);
   });
 });
 
