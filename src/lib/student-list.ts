@@ -37,8 +37,6 @@ export type StudentListRow = {
   primaryContact: string | null;
   email: string | null;
   phone: string | null;
-  /** Calendar date the student was added, YYYY-MM-DD. */
-  createdOn: string;
   attendances: StudentListAttendance[];
 };
 
@@ -207,20 +205,16 @@ function studentMatchesQuery(student: StudentListRow, query: string): boolean {
   return haystack.includes(query);
 }
 
-function attendedSelectedEventType(
-  student: StudentListRow,
+function attendanceMatchesControls(
+  attendance: StudentListAttendance,
   opts: { from: string; to: string; eventTypes: readonly string[] }
 ): boolean {
+  if (!ISO_DATE.test(attendance.eventDate)) return false;
+  if (opts.from && attendance.eventDate < opts.from) return false;
+  if (opts.to && attendance.eventDate > opts.to) return false;
   if (opts.eventTypes.length === 0) return true;
-  const selected = new Set(opts.eventTypes);
-  return student.attendances.some((attendance) => {
-    const type = attendance.eventType?.trim();
-    if (!type || !selected.has(type)) return false;
-    if (!ISO_DATE.test(attendance.eventDate)) return false;
-    if (opts.from && attendance.eventDate < opts.from) return false;
-    if (opts.to && attendance.eventDate > opts.to) return false;
-    return true;
-  });
+  const type = attendance.eventType?.trim();
+  return Boolean(type && opts.eventTypes.includes(type));
 }
 
 export function filterStudentListRows(
@@ -229,14 +223,14 @@ export function filterStudentListRows(
 ): StudentListRow[] {
   if (studentListDateRangeError(opts.from, opts.to)) return [];
   const query = opts.query.trim().toLowerCase();
+  const attendanceFilterActive = Boolean(opts.from || opts.to || opts.eventTypes.length > 0);
   return students.filter((student) => {
-    if (opts.from && (!ISO_DATE.test(student.createdOn) || student.createdOn < opts.from)) {
+    if (
+      attendanceFilterActive &&
+      !student.attendances.some((attendance) => attendanceMatchesControls(attendance, opts))
+    ) {
       return false;
     }
-    if (opts.to && (!ISO_DATE.test(student.createdOn) || student.createdOn > opts.to)) {
-      return false;
-    }
-    if (!attendedSelectedEventType(student, opts)) return false;
     if (query && !studentMatchesQuery(student, query)) return false;
     return true;
   });

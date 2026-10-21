@@ -25,8 +25,10 @@ const students: StudentListRow[] = [
     primaryContact: "IG",
     email: "jayden@example.com",
     phone: "517-555-0101",
-    createdOn: "2025-09-02",
-    attendances: [{ eventType: "Weekly", eventDate: "2025-09-10" }],
+    attendances: [
+      { eventType: "Weekly", eventDate: "2024-09-01" },
+      { eventType: "Weekly", eventDate: "2025-09-10" },
+    ],
   },
   {
     id: 2,
@@ -39,8 +41,10 @@ const students: StudentListRow[] = [
     primaryContact: null,
     email: "regina@example.com",
     phone: null,
-    createdOn: "2025-10-20",
-    attendances: [{ eventType: "Social", eventDate: "2025-10-20" }],
+    attendances: [
+      { eventType: "Social", eventDate: "2024-05-01" },
+      { eventType: "Social", eventDate: "2025-10-20" },
+    ],
   },
   {
     id: 3,
@@ -53,8 +57,20 @@ const students: StudentListRow[] = [
     primaryContact: "Text",
     email: null,
     phone: "517-555-0144",
-    createdOn: "2026-01-15",
     attendances: [{ eventType: "Weekly", eventDate: "2026-01-20" }],
+  },
+  {
+    id: 4,
+    firstName: "Alex",
+    lastName: "Ng",
+    gender: "M",
+    year: "senior",
+    engagement: null,
+    igHandle: null,
+    primaryContact: null,
+    email: "alex@example.com",
+    phone: null,
+    attendances: [{ eventType: "Weekly", eventDate: "2024-09-12" }],
   },
 ];
 
@@ -80,10 +96,10 @@ describe("filterStudentListRows", () => {
       to: "",
       eventTypes: [],
     });
-    expect(matches.map((student) => student.id)).toEqual([1, 2, 3]);
+    expect(matches.map((student) => student.id)).toEqual([1, 2, 3, 4]);
   });
 
-  it("limits the roster to students added in an inclusive range", () => {
+  it("keeps students who attended any event in the range, even if they started earlier", () => {
     const matches = filterStudentListRows(students, {
       query: "",
       from: "2025-09-01",
@@ -103,7 +119,7 @@ describe("filterStudentListRows", () => {
     expect(matches.map((student) => student.id)).toEqual([2]);
   });
 
-  it("limits the roster to selected event types attended in the date range", () => {
+  it("ignores an earlier first attendance when a later event matches the type and dates", () => {
     const matches = filterStudentListRows(students, {
       query: "",
       from: "2025-09-01",

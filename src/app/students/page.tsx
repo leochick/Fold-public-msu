@@ -70,7 +70,6 @@ export default async function StudentsPage() {
     primaryContact: s.primaryContact,
     email: s.email,
     phone: s.phone,
-    createdOn: formatDashboardDate(s.createdAt),
     attendances: attendancesByStudent.get(s.id) ?? [],
   }));
 

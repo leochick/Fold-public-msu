@@ -218,9 +218,9 @@ export default function StudentsAllList({
           <p className="text-xs text-red-600 dark:text-red-400">{rangeError}</p>
         ) : (
           <p className="text-xs text-black/50 dark:text-white/50">
-            Dates start as the current semester through today and limit the list to students added
-            then. Clear a date to widen it. Event types limit the list to students who attended
-            that type of event in the same dates.
+            Dates start as the current semester through today. A student is included when they
+            attended any event in that range, including people who started attending earlier.
+            Event types keep only students who attended one of those types in the same dates.
           </p>
         )}
       </div>
