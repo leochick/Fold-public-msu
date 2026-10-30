@@ -18,6 +18,8 @@ export type RegularsStudent = {
   gender: RegularsGender;
   year: RegularsClassYear;
   christian: RegularsChristian;
+  email: string | null;
+  phone: string | null;
 };
 
 export type RegularsEvent = {

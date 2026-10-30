@@ -19,9 +19,36 @@ import {
 } from "@/lib/regulars";
 
 const students: RegularsStudent[] = [
-  { id: 1, firstName: "Alex", lastName: "Kim", gender: "M", year: "freshman", christian: "christian" },
-  { id: 2, firstName: "Jordan", lastName: "Lee", gender: "F", year: "senior", christian: "non-christian" },
-  { id: 3, firstName: "Sam", lastName: null, gender: null, year: "grad", christian: null },
+  {
+    id: 1,
+    firstName: "Alex",
+    lastName: "Kim",
+    gender: "M",
+    year: "freshman",
+    christian: "christian",
+    email: "alex@example.com",
+    phone: "517-555-0101",
+  },
+  {
+    id: 2,
+    firstName: "Jordan",
+    lastName: "Lee",
+    gender: "F",
+    year: "senior",
+    christian: "non-christian",
+    email: "jordan@example.com",
+    phone: null,
+  },
+  {
+    id: 3,
+    firstName: "Sam",
+    lastName: null,
+    gender: null,
+    year: "grad",
+    christian: null,
+    email: null,
+    phone: null,
+  },
 ];
 
 const events: RegularsEvent[] = [

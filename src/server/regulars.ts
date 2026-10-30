@@ -58,6 +58,8 @@ export async function getRegularsPayload(): Promise<RegularsPayload | null> {
       gender: students.gender,
       year: students.year,
       christian: students.christian,
+      email: students.email,
+      phone: students.phone,
       eventId: attendances.eventId,
     })
     .from(attendances)
@@ -80,6 +82,8 @@ export async function getRegularsPayload(): Promise<RegularsPayload | null> {
         gender: row.gender,
         year: row.year,
         christian: row.christian,
+        email: row.email,
+        phone: row.phone,
       });
     }
     attendanceRows.push({ studentId: row.studentId, eventId: row.eventId });

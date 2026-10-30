@@ -23,6 +23,7 @@ import { saveRegularsBoardAction } from "../regulars-actions";
 import DeleteContainerModal from "../groupings/DeleteContainerModal";
 import EventDragCard from "./EventDragCard";
 import RegularsContainerCard from "./RegularsContainerCard";
+import RegularsHeader from "./RegularsHeader";
 import RegularsMetrics from "./RegularsMetrics";
 
 type SaveStatus = "idle" | "saving" | "saved" | "error";
@@ -202,6 +203,16 @@ export default function RegularsEditor({ payload }: { payload: RegularsPayload }
 
   return (
     <div className="space-y-6">
+      <RegularsHeader
+        exportInput={{
+          semesterName: payload.semesterName,
+          containers,
+          students: payload.students,
+          events: payload.events,
+          attendances: payload.attendances,
+          minimum: appliedMinimumRef.current,
+        }}
+      />
       <RegularsMetrics
         containers={containers}
         containerKeys={containerKeys}
